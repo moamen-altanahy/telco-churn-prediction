@@ -5,9 +5,12 @@ import json
 import math
 import os
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
+from pydantic import BaseModel
+
+from . import scenarios
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -114,3 +117,49 @@ def customers_csv():
     rows = sorted(TEST, key=lambda r: -r[0])
     return _csv("held_out_risk_list.csv", ["churn_probability", "churned", "monthly_charge"],
                 [[r[0], r[1], r[2]] for r in rows])
+
+
+class ScenarioIn(BaseModel):
+    name: str
+    threshold: float
+    cost: float
+    success: float
+    months: float = 12
+
+
+def _with_metrics(row):
+    r = campaign_calc(row["threshold"], row["offer_cost"], row["success_pct"], row["months"])
+    out = dict(row)
+    out["net"] = r["net"]
+    out["revenue_kept"] = r["revenue_kept"]
+    out["offer_cost_total"] = r["offer_cost"]
+    out["contacted"] = r["contacted"]
+    return out
+
+
+@app.get("/api/scenarios")
+def get_scenarios():
+    if not scenarios.enabled():
+        raise HTTPException(503, "database not configured")
+    return {"scenarios": [_with_metrics(r) for r in scenarios.list_scenarios()]}
+
+
+@app.post("/api/scenarios", status_code=201)
+def post_scenario(sc: ScenarioIn):
+    if not scenarios.enabled():
+        raise HTTPException(503, "database not configured")
+    name = " ".join(sc.name.split())
+    if len(name) < 2 or len(name) > 60:
+        raise HTTPException(400, "name must be 2 to 60 characters")
+    if not (0.05 <= sc.threshold <= 0.95):
+        raise HTTPException(400, "threshold must be between 0.05 and 0.95")
+    if not (1 <= sc.cost <= 1000):
+        raise HTTPException(400, "offer cost must be between 1 and 1000")
+    if not (1 <= sc.success <= 100):
+        raise HTTPException(400, "success rate must be between 1 and 100")
+    if not (1 <= sc.months <= 60):
+        raise HTTPException(400, "months must be between 1 and 60")
+    row = scenarios.add_scenario(name, round(sc.threshold, 2), round(sc.cost, 2), round(sc.success, 1), round(sc.months, 1))
+    if row is None:
+        raise HTTPException(429, "scenario limit reached")
+    return _with_metrics(row)

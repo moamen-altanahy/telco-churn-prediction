@@ -1,1 +1,54 @@
 PAGE = "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>تحليل انسحاب العملاء: Telco</title>\n<style>\n*{box-sizing:border-box}\nbody{font-family:Tahoma,'Segoe UI',Arial,sans-serif;direction:rtl;margin:0;background:#f4f6f8;color:#1c2733}\nheader{background:#7a2e8e;color:#fff;padding:18px 16px}\nheader h1{margin:0 0 6px;font-size:20px}\nheader p{margin:0;font-size:13px;opacity:.92}\nmain{max-width:960px;margin:0 auto;padding:14px}\n.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}\nselect,input,button,a.dl{font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid #ccd5dd;border-radius:8px;background:#fff;color:#1c2733}\na.dl{display:inline-block;text-decoration:none;border-color:#7a2e8e;color:#7a2e8e;font-weight:700}\na.dl:hover{background:#7a2e8e;color:#fff}\n.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}\n.kpi{background:#fff;border:1px solid #e2e8ee;border-radius:10px;padding:12px}\n.kpi b{display:block;font-size:19px;margin-bottom:4px}\n.kpi span{font-size:12px;color:#5b6b7b}\ntable{display:block;overflow-x:auto;max-width:100%;width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;margin-bottom:14px;font-size:13px}\nth,td{padding:8px 10px;border-bottom:1px solid #eef1f4;text-align:right}\nth{background:#eef3f6;font-size:12px;color:#41505f}\nh2{font-size:16px;margin:18px 0 8px}\nfooter{max-width:960px;margin:0 auto;padding:14px;font-size:12px;color:#5b6b7b}\n</style>\n</head>\n<body>\n<header><h1>تحليل انسحاب العملاء: Telco</h1><p>من يغادر ولماذا، وماذا تربح حملة احتفاظ، محسوبا على عملاء لم يرهم النموذج.</p></header>\n<main>\n<div class=\"row\" id=\"controls\"><label>حد التواصل</label><input id=\"thr\" type=\"number\" value=\"0.5\" step=\"0.05\" min=\"0.05\" max=\"0.95\" style=\"width:80px\"><label>تكلفة العرض (افتراض)</label><input id=\"cost\" type=\"number\" value=\"20\" style=\"width:70px\"><label>نجاح العرض % (افتراض)</label><input id=\"succ\" type=\"number\" value=\"30\" style=\"width:70px\"></div>\n<div class=\"kpis\" id=\"kpis\"></div>\n<div id=\"tables\"></div>\n<div class=\"row\" id=\"dls\"></div>\n</main>\n<footer>البيانات: IBM Telco Customer Churn — 7,043 عميلا، 1,869 منسحبا (26.5%). نموذج انحدار لوجستي، النتائج على 1,409 عميلا لم يرهم النموذج. تكلفة العرض ونسبة النجاح وعدد الأشهر افتراضات قابلة للتعديل وليست بيانات الشركة. النموذج: <a href='/api/summary'>/api/summary</a> · تنبؤ لعميل: <a href='/docs#/default/predict_api_predict_get'>/api/predict</a></footer>\n<script>\nconst CFG = {\"url\": function(){var u='/api/campaign?threshold='+document.getElementById('thr').value+'&cost='+document.getElementById('cost').value+'&success='+document.getElementById('succ').value;return u;}, \"kpis\": [{\"key\": \"contacted\", \"label\": \"عملاء يتم التواصل معهم\", \"fmt\": \"num\", \"value\": function(d){return d.contacted;}}, {\"key\": \"reached\", \"label\": \"منسحبون فعليون تم الوصول إليهم\", \"fmt\": \"num\", \"value\": function(d){return d.churners_reached;}}, {\"key\": \"kept\", \"label\": \"إيراد محفوظ $\", \"fmt\": \"money\", \"value\": function(d){return d.revenue_kept;}}, {\"key\": \"net\", \"label\": \"صافي الربح $\", \"fmt\": \"money\", \"value\": function(d){return d.net;}}, {\"key\": \"best\", \"label\": \"أفضل حد بهذه الافتراضات\", \"fmt\": \"\", \"value\": function(d){return d.best_threshold;}}], \"tables\": [], \"downloads\": [{\"label\": \"تنزيل قائمة المخاطر (CSV)\", \"href\": function(){return '/api/customers.csv';}}, {\"label\": \"تنزيل تحليل الحملة (CSV)\", \"href\": function(){return '/api/campaign.csv?cost='+document.getElementById('cost').value+'&success='+document.getElementById('succ').value;}}], \"bind\": function(load){load();['thr','cost','succ'].forEach(function(i){document.getElementById(i).addEventListener('change',load);});}};\n\nfunction fmt(v, f){\n  if(v==null) return \"-\";\n  if(f===\"money\") return Number(v).toLocaleString(\"en-US\",{minimumFractionDigits:2,maximumFractionDigits:2});\n  if(f===\"pct\") return (Number(v)*100).toFixed(1)+\"%\";\n  if(f===\"num\") return Number(v).toLocaleString(\"en-US\");\n  return v;\n}\nasync function load(){\n  const d = await (await fetch(CFG.url())).json();\n  const k = document.getElementById(\"kpis\"); k.innerHTML=\"\";\n  CFG.kpis.forEach(function(def){\n    const el=document.createElement(\"div\"); el.className=\"kpi\";\n    el.innerHTML=\"<b>\"+fmt(def.value?def.value(d):d[def.key],def.fmt)+\"</b><span>\"+def.label+\"</span>\";\n    k.appendChild(el);\n  });\n  const t = document.getElementById(\"tables\"); t.innerHTML=\"\";\n  CFG.tables.forEach(function(def){\n    const h=document.createElement(\"h2\"); h.textContent=def.title; t.appendChild(h);\n    const rows=(def.rows(d)||[]).slice(0,def.limit||10);\n    const tb=document.createElement(\"table\");\n    let html=\"<tr>\"+def.cols.map(function(c){return \"<th>\"+c.label+\"</th>\";}).join(\"\")+\"</tr>\";\n    rows.forEach(function(r){\n      html+=\"<tr>\"+def.cols.map(function(c){return \"<td>\"+fmt(def.val?def.val(r,c.k):r[c.k],c.fmt)+\"</td>\";}).join(\"\")+\"</tr>\";\n    });\n    tb.innerHTML=html; t.appendChild(tb);\n  });\n  const dl=document.getElementById(\"dls\"); dl.innerHTML=\"\";\n  CFG.downloads.forEach(function(def){\n    const a=document.createElement(\"a\"); a.className=\"dl\"; a.textContent=def.label; a.href=def.href(); dl.appendChild(a);\n  });\n}\ndocument.addEventListener(\"DOMContentLoaded\", function(){\n  (CFG.bind||function(){})(load);\n  if(!(CFG.bind)) load();\n});\n\n</script>\n</body>\n</html>"
+
+_NCSS = """<style>
+.nlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.nitem{background:#fff;border:1px solid #e3e8ee;border-radius:8px;padding:8px 10px;cursor:pointer}
+.nitem:hover{border-color:#1d4f91}
+.nmeta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5b6b7b;margin-bottom:4px}
+.nbody{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.nempty{font-size:12px;color:#5b6b7b;margin:8px 0 0}
+</style>"""
+
+_NHTML = """<section id="scenarios"><h2>\u0633\u064a\u0646\u0627\u0631\u064a\u0648\u0647\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629</h2>
+<p style="font-size:12px;color:#5b6b7b;margin:0 0 8px">\u0627\u0636\u0628\u0637 \u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062a \u0623\u0639\u0644\u0627\u0647 \u062b\u0645 \u0627\u062d\u0641\u0638 \u0627\u0644\u0633\u064a\u0646\u0627\u0631\u064a\u0648 \u0628\u0627\u0633\u0645. \u064a\u064f\u062d\u0641\u0638 \u0641\u064a \u0642\u0627\u0639\u062f\u0629 \u0628\u064a\u0627\u0646\u0627\u062a Postgres \u0648\u064a\u0631\u0627\u0647 \u0643\u0644 \u0632\u0627\u0626\u0631. \u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0633\u064a\u0646\u0627\u0631\u064a\u0648 \u0645\u062d\u0641\u0648\u0638 \u0644\u062a\u0639\u064a\u064a\u062f \u0642\u064a\u0645\u062a\u0647 \u0641\u064a \u0627\u0644\u0645\u0624\u0634\u0631\u0627\u062a.</p>
+<div class="row"><input id="sname" maxlength="60" placeholder="\u0627\u0633\u0645 \u0627\u0644\u0633\u064a\u0646\u0627\u0631\u064a\u0648" style="flex:1;min-width:160px"><button id="ssave">\u062d\u0641\u0638 \u0627\u0644\u0633\u064a\u0646\u0627\u0631\u064a\u0648</button></div>
+<div id="smsg" style="font-size:12px;color:#b3352b"></div>
+<div id="slist" class="nlist"></div></section>"""
+
+_NJS = """(function(){
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+function money(n){return "$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:0});}
+function setv(id,v){var el=document.getElementById(id);if(!el)return;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));}
+function show(){
+  fetch("/api/scenarios").then(function(r){return r.json();}).then(function(d){
+    var ns=d.scenarios||[];var t=document.getElementById("slist");
+    if(!ns.length){t.innerHTML='<p class="nempty">\u0644\u0627 \u0633\u064a\u0646\u0627\u0631\u064a\u0648\u0647\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629 \u0628\u0639\u062f.</p>';return;}
+    var h="";
+    ns.forEach(function(x){
+      h+='<div class="nitem" data-thr="'+esc(x.threshold)+'" data-cost="'+esc(x.offer_cost)+'" data-succ="'+esc(x.success_pct)+'"><div class="nmeta"><span>'+esc(x.name)+'</span><span>'+esc((x.created_at||"").slice(0,10))+'</span></div><div class="nbody">\u0639\u062a\u0628\u0629 '+Math.round(x.threshold*100)+'% \u00b7 \u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u0639\u0631\u0636 '+money(x.offer_cost)+' \u00b7 \u0646\u062c\u0627\u062d '+x.success_pct+'% \u00b7 \u0635\u0627\u0641\u064a '+money(x.net)+' \u00b7 \u062a\u0648\u0627\u0635\u0644 '+x.contacted+'</div></div>';
+    });
+    t.innerHTML=h;
+    Array.prototype.forEach.call(t.querySelectorAll(".nitem"),function(el){
+      el.addEventListener("click",function(){
+        setv("thr",el.getAttribute("data-thr"));setv("cost",el.getAttribute("data-cost"));setv("succ",el.getAttribute("data-succ"));
+        if(typeof load==="function"){load();}
+        window.scrollTo({top:0,behavior:"smooth"});
+      });
+    });
+  }).catch(function(){});
+}
+document.addEventListener("DOMContentLoaded",function(){
+  show();
+  document.getElementById("ssave").addEventListener("click",function(){
+    var msg=document.getElementById("smsg");msg.textContent="";
+    var body={name:document.getElementById("sname").value,threshold:Number(document.getElementById("thr").value),cost:Number(document.getElementById("cost").value),success:Number(document.getElementById("succ").value),months:12};
+    fetch("/api/scenarios",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
+      if(!r.ok){return r.json().then(function(e){throw new Error(e.detail||"error");});}
+      document.getElementById("sname").value="";show();
+    }).catch(function(e){msg.textContent="\u062a\u0639\u0630\u0631 \u0627\u0644\u062d\u0641\u0638: "+e.message;});
+  });
+});
+})();"""
+
+PAGE = PAGE.replace('<div class="row" id="dls"></div>', '<div class="row" id="dls"></div>' + _NHTML + _NCSS, 1)
+PAGE = PAGE.replace('</script>', _NJS + '</script>', 1)
