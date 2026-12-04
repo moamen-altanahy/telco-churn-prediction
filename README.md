@@ -23,7 +23,7 @@ The simple model is within 0.006 AUC of the two heavier ones, so the dashboard s
 
 ## Run it
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-pipeline.txt
 python pipeline.py                         # trains, writes data/summary.json and docs/data/summary.json
 python -m unittest tests.test_churn -v     # 9 tests
 cd docs && python -m http.server           # http://localhost:8000
@@ -39,3 +39,6 @@ IBM, Telco Customer Churn sample data: https://github.com/IBM/telco-customer-chu
 
 # بالعربي
 مشروع توقع انسحاب العملاء على بيانات IBM الحقيقية (7,043 عميل). النموذج بيتدرب في Python ويتصدّر للمتصفح، فاللوحة الحية بتحسب احتمال انسحاب أي عميل تبنيه بنفسك، وبتحسب ربح حملة احتفاظ على 1,409 عميل اختبار نتيجتهم الفعلية معروفة. الافتراضات (تكلفة العرض ونسبة النجاح) مكتوبة إنها افتراضات.
+
+## Live API
+The live app (FastAPI on Vercel, `requirements.txt`) serves the exported model: `/api/predict`, `/api/campaign`, CSV downloads under `/api/*.csv`, docs at `/docs`.
