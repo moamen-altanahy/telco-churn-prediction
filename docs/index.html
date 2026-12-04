@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>توقع انسحاب العملاء | Telco Customer Churn</title>
+<link rel="stylesheet" href="kit.css"></head><body>
+<header class="top"><div class="wrap">
+<div class="bar"><span style="font-size:12px;letter-spacing:1.5px;opacity:.8">PROJECT 11 · PYTHON · SCIKIT-LEARN</span>
+<span><button class="pill" id="lang">English</button> <a class="pill" href="https://github.com/moamen-altanahy/telco-churn-prediction">GitHub</a></span></div>
+<h1 data-ar="مين العملاء اللي هيسيبوا شركة الاتصالات؟" data-en="Which telecom customers are about to leave?"></h1>
+<p id="sub"></p></div></header>
+<nav class="tabs"><div class="wrap">
+<button data-tab="ov" data-ar="الأسباب" data-en="Drivers"></button>
+<button data-tab="md" data-ar="النموذج" data-en="Model"></button>
+<button data-tab="pr" data-ar="توقع عميل" data-en="Predict"></button>
+<button data-tab="cp" data-ar="حملة الاحتفاظ" data-en="Campaign"></button>
+<button data-tab="cu" data-ar="قائمة العملاء" data-en="Customers"></button></div></nav>
+<main>
+<section class="sec" id="ov"><div class="grid kpis" id="k-ov"></div>
+<div class="card"><div class="filters" id="f-ov"></div><h3 id="t-eda"></h3><div id="c-eda"></div><div class="note" id="n-eda"></div></div>
+<div class="card note" id="insight"></div></section>
+<section class="sec" id="md"><div class="grid kpis" id="k-md"></div>
+<div class="card"><h3 data-ar="مقارنة 3 نماذج على نفس بيانات الاختبار" data-en="Three models on the same held-out test set"></h3><div id="t-models"></div></div>
+<div class="grid two"><div class="card"><h3 data-ar="منحنى ROC (نموذج الانحدار اللوجستي)" data-en="ROC curve (logistic regression)"></h3><div id="c-roc"></div></div>
+<div class="card"><h3 data-ar="أقوى العوامل في القرار" data-en="Strongest drivers in the model"></h3><div class="note" data-ar="أحمر = يزوّد احتمال الانسحاب، أزرق = يقلله (معاملات موحّدة)" data-en="Red raises churn odds, blue lowers them (standardised coefficients)"></div><div id="c-drv"></div></div></div></section>
+<section class="sec" id="pr"><div class="card"><h3 data-ar="جرّب عميل" data-en="Try a customer"></h3><div class="note" data-ar="غيّر الخانات وشوف احتمال الانسحاب يتغير. النتيجة من نموذج متدرب فعلاً على الـ 7,043 عميل." data-en="Change the fields and watch the churn probability move. The score comes from a model trained on the real 7,043 customers."></div><div class="filters" id="f-pr" style="margin-top:10px"></div></div>
+<div class="grid two"><div class="card"><h3 data-ar="احتمال الانسحاب" data-en="Churn probability"></h3><div id="o-pr"></div></div><div class="card"><h3 data-ar="إيه اللي بيحرّك الاحتمال" data-en="What moves the score"></h3><div id="c-pr"></div></div></div>
+<div class="card"><div class="filters"><button class="btn" id="save">حفظ السيناريو / Save</button><button class="btn alt" id="clear">مسح / Clear</button></div><div id="t-sav"></div></div></section>
+<section class="sec" id="cp"><div class="card"><h3 data-ar="كام تكسب من حملة الاحتفاظ؟" data-en="What does a retention campaign earn?"></h3>
+<div class="note" data-ar="الحملة بتتبعت للعملاء اللي احتمالهم فوق الحد. الحسابات على 1,409 عميل اختبار حقيقيين (النتيجة الفعلية معروفة)." data-en="The campaign goes to customers scoring above the threshold. Maths run on 1,409 real held-out customers whose real outcome is known."></div>
+<div id="f-cp" style="margin-top:10px"></div></div>
+<div class="grid kpis" id="k-cp"></div>
+<div class="card"><h3 data-ar="الربح الصافي حسب الحد" data-en="Net benefit by threshold"></h3><div id="c-cp"></div></div></section>
+<section class="sec" id="cu"><div class="card"><div class="filters" id="f-cu"></div><div id="t-cu"></div></div></section>
+</main>
+<footer id="foot"></footer>
+<script src="kit.js"></script><script src="app.js"></script></body></html>
