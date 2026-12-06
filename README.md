@@ -2,7 +2,7 @@
 
 **Live dashboard:** https://moamen-altanahy.github.io/telco-churn-prediction/ (Arabic / English, works on a phone)
 
-Real data: IBM's public Telco Customer Churn sample, **7,043 customers, 1,869 churned (26.5%)**. A logistic regression is trained in Python and exported, so the dashboard scores any customer you build, live in the browser.
+Real data: IBM's public Telco Customer Churn dataset, **7,043 customers, 1,869 churned (26.5%)**. A logistic regression is trained in Python and exported, so the dashboard scores any customer you build, live in the browser.
 
 | Result | Value |
 |---|---|
@@ -33,7 +33,7 @@ cd docs && python -m http.server           # http://localhost:8000
 Row count, no duplicate IDs, the 11 blank `TotalCharges` are all new customers (tenure 0), churn count 1,869, every EDA breakdown adds up to 7,043 and to the overall rate, contract effect has the expected order, the model beats the majority baseline, the confusion matrix sums to the test size, **the exported raw-feature weights reproduce scikit-learn's probabilities within 0.001** (this is what the JavaScript uses), and the pipeline is deterministic.
 
 ## Data
-IBM, Telco Customer Churn sample data: https://github.com/IBM/telco-customer-churn-on-icp4d (`data/Telco-Customer-Churn.csv` is a copy). 80/20 stratified split, random seed 42.
+IBM, Telco Customer Churn dataset: https://github.com/IBM/telco-customer-churn-on-icp4d (`data/Telco-Customer-Churn.csv` is a copy). 80/20 stratified split, random seed 42.
 
 ---
 
