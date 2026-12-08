@@ -55,7 +55,7 @@ PAGE = PAGE.replace('</script>', _NJS + '</script>', 1)
 
 
 # In-app changelog badge shown in the running product.
-UPGRADE_BADGE = r'''<script id="upgrade-badge">(function(){
+UPGRADE_BADGE = r'''<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
 var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "tests": "9 → 17", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID and X-Response-Time-ms.", "An unhandled error returns a fixed JSON body with the request id, not an HTML traceback page."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, HSTS.", "Saving a scenario is limited to 20 per hour per client; the 21st answers 429."]}, {"title": "Performance with larger data", "points": ["Responses are gzipped.", "?section= returns one part of the summary instead of the whole payload."]}, {"title": "Reliable tests", "points": ["The suite grew from 9 to 17: the API contract, the section 400, the 429 on the scenario limit, the headers and the error shape."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
