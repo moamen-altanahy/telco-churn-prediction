@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import scenarios
+from . import hardening
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -20,6 +21,19 @@ M = S["model"]
 TEST = S["test"]
 
 app = FastAPI(title="Telco churn", docs_url="/docs", redoc_url=None)
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app)
+
+
+def pick_section(data, section):
+    """?section= returns one part of the summary instead of the whole payload."""
+    if not section:
+        return data
+    if section not in data:
+        from fastapi import HTTPException
+        raise HTTPException(400, "unknown section; available: " + ", ".join(sorted(data)))
+    return {section: data[section]}
 
 def _csv(name, header, rows):
     buf = io.StringIO()
@@ -74,11 +88,11 @@ def health():
 
 
 @app.get("/api/summary")
-def summary():
-    return {"n": S["n"], "churn_rate": S["churn_rate"], "churned": S["churned"], "models": S["models"],
-            "drivers": sorted([{"feature": f["name"], "weight": round(f["std_w"], 4)} for f in M["features"]],
+def summary(section: str = ""):
+    data = {"drivers": sorted([{"feature": f["name"], "weight": round(f["std_w"], 4)} for f in M["features"]],
                               key=lambda d: -abs(d["weight"]))[:10],
             "contract": S["eda"]["Contract"], "tenure_band": S["eda"]["tenure_band"], "levels": M["levels"]}
+    return pick_section(data, section)
 
 
 @app.get("/api/predict")
