@@ -1,24 +1,35 @@
 {
-  "generated": false,
-  "note": "Written by scripts/status-report.py from a real CI run.",
+  "generated": true,
+  "generatedAt": "2026-12-18T10:55:44.234246+00:00",
+  "commit": "bfaaeea9ba8344f41b7e1e626aa23ce6604b6d33",
+  "branch": "main",
+  "runId": "50280461475",
+  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/50280461475",
   "tests": {
-    "unit": 0,
+    "unit": 19,
     "integration": 0,
-    "e2e": 0,
-    "total": 0,
-    "passed": 0,
+    "e2e": 8,
+    "total": 27,
+    "passed": 27,
     "failed": 0
   },
   "coverage": {
-    "statements": 0,
-    "branches": 0,
-    "functions": 0,
-    "lines": 0
+    "statements": 75.50200803212851,
+    "branches": 75.50200803212851,
+    "functions": 75.50200803212851,
+    "lines": 75.50200803212851
   },
   "load": {
-    "p95Ms": null,
-    "requests": 0,
+    "p95Ms": 38.6,
+    "requests": 200,
     "errors": 0
   },
-  "whatsNew": []
+  "whatsNew": [
+    "CI: every push runs the suite with coverage and writes the numbers on the status page",
+    "Health endpoint that checks the database and answers 503 when it is down",
+    "Status page with the real test count, coverage, last run and measured response time",
+    "Structured JSON logs: one line per request with the request id the response returns",
+    "Backup and restore drill that restores into a scratch database and compares row counts",
+    "Docs: architecture, decisions, runbook and case study"
+  ]
 }
