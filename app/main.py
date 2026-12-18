@@ -10,17 +10,32 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
+from . import aggregates
 from . import scenarios
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
 from .ui import PAGE
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
-with open(DATA, encoding="utf-8") as fh:
-    S = json.load(fh)
-M = S["model"]
-TEST = S["test"]
+_PAYLOAD = {"data": None}
+
+
+def payload():
+    """Every figure here is a query over the customer and model tables; no file is read."""
+    if _PAYLOAD["data"] is None:
+        if not aggregates.enabled():
+            raise HTTPException(503, "database not configured")
+        aggregates.ensure_seeded()
+        _PAYLOAD["data"] = aggregates.load()
+    return _PAYLOAD["data"]
+
+
+def model():
+    return payload()["model"]
+
+
+def held_out():
+    return payload()["test"]
 
 app = FastAPI(title="Telco churn", docs_url="/docs", redoc_url=None)
 
@@ -52,6 +67,7 @@ def sig(z):
 
 
 def score(c):
+    M = model()
     z = M["intercept"]
     parts = []
     for f in M["features"]:
@@ -68,7 +84,7 @@ def score(c):
 def campaign_calc(t, cost, succ, months):
     fl = tp = fn = 0
     gain = 0.0
-    for p, y, mc in TEST:
+    for p, y, mc in held_out():
         if p >= t:
             fl += 1
             if y:
@@ -90,11 +106,20 @@ def _db_check():
     if not scenarios.enabled():
         raise RuntimeError("DATABASE_URL is not set")
     scenarios.init()
+    aggregates.ensure_seeded()
+
+
+def _health_facts():
+    try:
+        data = payload()
+        return {("customers", data["n"]), ("churn_rate", data["churn_rate"])}
+    except Exception:
+        return {("customers", None)}
 
 
 @app.get("/api/health")
 def health():
-    body, code = obs.health_answer("telco-churn", _db_check, {("customers", S["n"]), ("churn_rate", S["churn_rate"])})
+    body, code = obs.health_answer("telco-churn", _db_check, _health_facts())
     return JSONResponse(body, status_code=code)
 
 
@@ -110,7 +135,8 @@ STATUS_CFG = {
     "live": "https://telco-churn-prediction-gules.vercel.app",
     "staging": os.environ.get("STAGING_URL", ""),
     "db_check": _db_check,
-    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute("select count(*)::int as n from campaign_scenarios").fetchone()[0],
+    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute(
+        "select (select count(*) from campaign_scenarios)::int + (select count(*) from telco_customer)::int").fetchone()[0],
 }
 
 
@@ -129,15 +155,18 @@ def demo_page():
 
 @app.get("/api/summary")
 def summary(section: str = ""):
-    data = {"drivers": sorted([{"feature": f["name"], "weight": round(f["std_w"], 4)} for f in M["features"]],
-                              key=lambda d: -abs(d["weight"]))[:10],
-            "contract": S["eda"]["Contract"], "tenure_band": S["eda"]["tenure_band"], "levels": M["levels"]}
-    return pick_section(data, section)
+    data = payload()
+    M = data["model"]
+    out = {"drivers": sorted([{"feature": f["name"], "weight": round(f["std_w"], 4)} for f in M["features"]],
+                             key=lambda d: -abs(d["weight"]))[:10],
+           "contract": data["eda"]["Contract"], "tenure_band": data["eda"]["tenure_band"], "levels": M["levels"]}
+    return pick_section(out, section)
 
 
 @app.get("/api/predict")
 async def predict(request: Request):
     q = dict(request.query_params)
+    M = model()
     c = {"tenure": q.get("tenure", 12), "MonthlyCharges": q.get("MonthlyCharges", 70)}
     for k in M["cat"]:
         c[k] = q.get(k, M["levels"][k][0])
@@ -153,7 +182,7 @@ def campaign(threshold: float = Query(default=0.5), cost: float = Query(default=
     best = max((campaign_calc(i / 100.0, cost, success, months) for i in range(5, 96, 5)), key=lambda x: x["net"])
     r["best_threshold"] = best["threshold"]
     r["assumptions"] = {"offer_cost": cost, "success_pct": success, "months_kept": months}
-    r["held_out_customers"] = len(TEST)
+    r["held_out_customers"] = len(held_out())
     return r
 
 
@@ -168,7 +197,7 @@ def campaign_csv(cost: float = Query(default=20), success: float = Query(default
 
 @app.get("/api/customers.csv")
 def customers_csv():
-    rows = sorted(TEST, key=lambda r: -r[0])
+    rows = sorted(held_out(), key=lambda r: -r[0])
     return _csv("held_out_risk_list.csv", ["churn_probability", "churned", "monthly_charge"],
                 [[r[0], r[1], r[2]] for r in rows])
 
