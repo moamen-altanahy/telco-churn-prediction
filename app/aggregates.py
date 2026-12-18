@@ -317,8 +317,10 @@ BANDS = (
      "WHEN tenure <= 47 THEN '24-47' ELSE '48+' END",
      ("0-5", "6-11", "12-23", "24-47", "48+")),
     ("charge_band",
-     "CASE WHEN monthly_charges < 35 THEN '<35' WHEN monthly_charges < 55 THEN '35-55' "
-     "WHEN monthly_charges < 75 THEN '55-75' WHEN monthly_charges < 95 THEN '75-95' ELSE '95+' END",
+     # the pipeline used pandas cut(), whose bins are closed on the right: 35.00 lands in the
+     # first band, so the SQL boundaries are <= rather than <
+     "CASE WHEN monthly_charges <= 35 THEN '<35' WHEN monthly_charges <= 55 THEN '35-55' "
+     "WHEN monthly_charges <= 75 THEN '55-75' WHEN monthly_charges <= 95 THEN '75-95' ELSE '95+' END",
      ("<35", "35-55", "55-75", "75-95", "95+")),
 )
 
