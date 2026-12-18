@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from . import scenarios
 from . import hardening
 from . import observability as obs
+from . import status_page as status_page_mod
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -102,10 +103,28 @@ def ops_status():
     return obs.status_answer("telco-churn", _db_check)
 
 
+STATUS_CFG = {
+    "name_en": "Customer Churn Analysis: Telco",
+    "name_ar": "تحليل فقدان العملاء",
+    "repo": "https://github.com/moamen-altanahy/telco-churn-prediction",
+    "live": "https://telco-churn-prediction-gules.vercel.app",
+    "staging": os.environ.get("STAGING_URL", ""),
+    "db_check": _db_check,
+    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute("select count(*)::int as n from campaign_scenarios").fetchone()[0],
+}
+
+
 @app.get("/status", response_class=HTMLResponse)
 def status_page():
-    payload = obs.status_answer("telco-churn", _db_check)
-    return obs.render_status_page("Customer Churn Analysis: Telco", "تحليل فقدان العملاء", payload)
+    return HTMLResponse(status_page_mod.render(STATUS_CFG))
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo_page():
+    page = status_page_mod.DEMO_HTML
+    page = page.replace("{name_en}", STATUS_CFG["name_en"]).replace("{name_ar}", STATUS_CFG["name_ar"]).replace("{repo}", STATUS_CFG["repo"])
+    page = page.replace("{validation}", '"/api/scenarios", { method: "POST", body: JSON.stringify({ customers: -5, offer_cost: "abc" })')
+    return HTMLResponse(page)
 
 
 @app.get("/api/summary")
