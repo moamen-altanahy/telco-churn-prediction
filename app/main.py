@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from . import aggregates
 from . import scenarios
+from . import audit
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
@@ -220,6 +221,13 @@ def _with_metrics(row):
     return out
 
 
+@app.get("/api/audit")
+def get_audit(request: Request):
+    if not audit.is_admin(request):
+        raise HTTPException(401, "audit log is admin only (X-Admin-Key)")
+    return {"entries": audit.entries()}
+
+
 @app.get("/api/scenarios")
 def get_scenarios():
     if not scenarios.enabled():
@@ -228,7 +236,7 @@ def get_scenarios():
 
 
 @app.post("/api/scenarios", status_code=201)
-def post_scenario(sc: ScenarioIn):
+def post_scenario(sc: ScenarioIn, request: Request):
     if not scenarios.enabled():
         raise HTTPException(503, "database not configured")
     name = " ".join(sc.name.split())
@@ -245,4 +253,5 @@ def post_scenario(sc: ScenarioIn):
     row = scenarios.add_scenario(name, round(sc.threshold, 2), round(sc.cost, 2), round(sc.success, 1), round(sc.months, 1))
     if row is None:
         raise HTTPException(429, "scenario limit reached")
+    audit.record(request, "create", "scenario", row.get("id"), {"name": name, "threshold": row.get("threshold")})
     return _with_metrics(row)
