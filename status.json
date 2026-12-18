@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T11:06:49.413464+00:00",
-  "commit": "49eb0f0a79852a870561336e108fedd109a651b5",
+  "generatedAt": "2026-12-18T11:11:41.888718+00:00",
+  "commit": "ec0f4fa6b24e756a6788d94ee1eb3d5730467883",
   "branch": "main",
-  "runId": "50282275608",
-  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/50282275608",
+  "runId": "50283044502",
+  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/50283044502",
   "tests": {
     "unit": 19,
     "integration": 0,
@@ -20,7 +20,7 @@
     "lines": 75.50200803212851
   },
   "load": {
-    "p95Ms": 30.3,
+    "p95Ms": 31.8,
     "requests": 200,
     "errors": 0
   },
