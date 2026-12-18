@@ -6,12 +6,13 @@ import math
 import os
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
 from . import scenarios
 from . import hardening
+from . import observability as obs
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -24,6 +25,7 @@ app = FastAPI(title="Telco churn", docs_url="/docs", redoc_url=None)
 
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app)
+app.add_middleware(obs.AccessLog)
 
 
 def pick_section(data, section):
@@ -82,9 +84,28 @@ def home():
     return PAGE
 
 
+def _db_check():
+    """The one dependency this deployment has: the database behind the visitor features."""
+    if not scenarios.enabled():
+        raise RuntimeError("DATABASE_URL is not set")
+    scenarios.init()
+
+
 @app.get("/api/health")
 def health():
-    return {"ok": True, "customers": S["n"], "churn_rate": S["churn_rate"], "dataset": "IBM Telco Customer Churn"}
+    body, code = obs.health_answer("telco-churn", _db_check, {("customers", S["n"]), ("churn_rate", S["churn_rate"])})
+    return JSONResponse(body, status_code=code)
+
+
+@app.get("/api/ops/status")
+def ops_status():
+    return obs.status_answer("telco-churn", _db_check)
+
+
+@app.get("/status", response_class=HTMLResponse)
+def status_page():
+    payload = obs.status_answer("telco-churn", _db_check)
+    return obs.render_status_page("Customer Churn Analysis: Telco", "تحليل فقدان العملاء", payload)
 
 
 @app.get("/api/summary")
