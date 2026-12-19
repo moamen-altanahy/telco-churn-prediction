@@ -1,28 +1,35 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T11:11:41.888718+00:00",
-  "commit": "ec0f4fa6b24e756a6788d94ee1eb3d5730467883",
+  "generatedAt": "2026-12-19T00:06:39.036152+00:00",
+  "commit": "91b2cc61f1ce6ac7b17734cb99e72ef0c86da1a3",
   "branch": "main",
-  "runId": "50283044502",
-  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/50283044502",
+  "runId": "50415378331",
+  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/50415378331",
   "tests": {
-    "unit": 19,
+    "unit": 39,
     "integration": 0,
-    "e2e": 8,
-    "total": 27,
-    "passed": 27,
+    "e2e": 9,
+    "total": 48,
+    "passed": 48,
     "failed": 0
   },
   "coverage": {
-    "statements": 75.50200803212851,
-    "branches": 75.50200803212851,
-    "functions": 75.50200803212851,
-    "lines": 75.50200803212851
+    "statements": 76.08951707891637,
+    "branches": 76.08951707891637,
+    "functions": 76.08951707891637,
+    "lines": 76.08951707891637
   },
   "load": {
-    "p95Ms": 31.8,
+    "p95Ms": 48.4,
     "requests": 200,
     "errors": 0
+  },
+  "security": {
+    "proven": true
+  },
+  "restore": {
+    "proven": true,
+    "tables": 3
   },
   "whatsNew": [
     "CI: every push runs the suite with coverage and writes the numbers on the status page",
