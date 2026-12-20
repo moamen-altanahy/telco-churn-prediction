@@ -1,40 +1,81 @@
-# Runbook
+# Runbook — Telco churn
 
-## Check the service
-
-```bash
-curl -s https://telco-churn-prediction-gules.vercel.app/api/health | jq .
-curl -s https://telco-churn-prediction-gules.vercel.app/api/ops/status | jq .live
-curl -s https://telco-churn-prediction-gules.vercel.app/status | head -20
-```
-
-## Run it locally
+## 1. Check the service
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt pytest httpx coverage
-export DATABASE_URL=postgres://user:pass@host:5432/db
-uvicorn api.index:app --reload --port 8000
+curl -s <api>/api/health | jq .
+curl -s <api>/api/ops/status | jq '.tests, .load.p95Ms'
 ```
 
-## Run the tests the way CI does
+The dashboard itself is static: if the page loads, the data is in it. The API adds the same aggregates over
+HTTP, the scenario store and the audit log.
+
+## 2. Run the pipeline and the dashboard locally
 
 ```bash
-coverage run -m pytest -q --junitxml=junit.xml && coverage json -o coverage.json
-python tests/e2e.py http://127.0.0.1:8000
-node scripts/load-test.mjs
-DRILL_TABLES=campaign_scenarios python scripts/backup-restore-drill.py
-python scripts/status-report.py --coverage coverage.json --junit junit.xml --load load-results.json --out status.json
+pip install -r requirements-pipeline.txt
+python pipeline.py                          # trains, writes data/summary.json and docs/data/summary.json
+cd docs && python -m http.server            # http://localhost:8000
 ```
 
-## When something is wrong
+The API on its own:
 
-| Symptom | First check | Then |
+```bash
+export DATABASE_URL="postgresql://user:pass@host/db"   # only needed for scenarios and the audit log
+uvicorn app.main:app --reload
+```
+
+## 3. Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL` | Postgres for saved scenarios and the audit log; unset means those routes answer with an error |
+| `APP_VERSION` | reported on `/api/health` |
+| `RATE_LIMIT` | request budget, raised in CI |
+
+## 4. Tests, the way CI runs them
+
+```bash
+python pipeline.py                            # regenerate the artifact the tests read
+python -m unittest tests.test_churn -v        # the 9 pipeline tests
+python -m unittest discover -s tests          # the API and aggregate tests
+python tests/e2e.py                           # end-to-end against a running app
+node scripts/load-test.mjs                    # 200 requests
+```
+
+The test that matters most: the exported raw-feature weights reproduce scikit-learn's probabilities within
+0.001.
+
+## 5. Deploy
+
+The page is published to GitHub Pages from `docs/`; the API deploys `api/index.py` to a Python runtime.
+Re-run `pipeline.py` before a deploy that changes the data or the model, otherwise the page keeps the old
+artifact.
+
+## 6. Rollback
+
+Revert the commit and push; Pages republishes and the API redeploys. Because the data is an artifact in the
+repo, rolling back the commit rolls back the numbers on the page as well — which is the point.
+
+## 7. Data refresh
+
+`data/Telco-Customer-Churn.csv` is the IBM dataset (7,043 customers). `pipeline.py` is deterministic: the
+same CSV and seed 42 produce the same split, the same metrics and the same JSON. A new dataset means a new
+commit and a new set of numbers, not a silent overwrite.
+
+## 8. When something looks wrong
+
+1. Open the status page: it carries the test count, the coverage and the last run link.
+2. If the predictor disagrees with the notebook, run `python -m unittest tests.test_churn -v`; the weight
+   test is what catches a drifted export.
+3. If a saved scenario is missing, check `DATABASE_URL` on the API host — with no database the write route
+   refuses instead of pretending.
+4. `GET /api/audit` lists the scenario writes with their request ids.
+
+| Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| `/api/health` 503 | `checks.db.error` | is `DATABASE_URL` set? is the database awake? |
-| status page shows old numbers | the last run on `main` | did the `[skip ci]` status commit land? |
-| slow responses | the load test p95 | cold start, or a query without an index |
-
-## Access and secrets
-
-`DATABASE_URL` lives in the host environment and in the CI service container only.
+| Page shows old numbers | `pipeline.py` was not re-run before the deploy | re-run it, commit the artifact |
+| Predictor and notebook disagree | the exported weights drifted | the weight test fails; re-export |
+| Scenario save returns an error | `DATABASE_URL` unset | set it, or use the device-local save |
+| Campaign numbers look impossible | the assumptions (cost, success rate) are out of range | they are inputs; check them first |
+| API 429 | the request budget | wait, or raise `RATE_LIMIT` for a test run |
