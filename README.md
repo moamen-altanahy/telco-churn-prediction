@@ -1,6 +1,8 @@
 # Telco customer churn: who leaves, why, and what a retention campaign earns
 
-**Live dashboard:** https://moamen-altanahy.github.io/telco-churn-prediction/ (Arabic / English, works on a phone)
+**Live dashboard:** https://telco-churn-prediction-gules.vercel.app (Arabic / English, works on a phone) — served by the API over PostgreSQL.
+
+**Static copy (fallback only):** https://moamen-altanahy.github.io/telco-churn-prediction/ reads the published summary file, so it can drift from the database.
 
 Real data: IBM's public Telco Customer Churn dataset, **7,043 customers, 1,869 churned (26.5%)**. A logistic regression is trained in Python and exported, so the dashboard scores any customer you build, live in the browser.
 
