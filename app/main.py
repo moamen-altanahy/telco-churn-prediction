@@ -310,6 +310,15 @@ def get_audit(request: Request):
     return {"entries": audit.entries()}
 
 
+@app.get("/api/audit/summary")
+def get_audit_summary():
+    """Public and redacted: every write is recorded, and here is the last one.
+
+    The full log stays behind the admin key; this is the part a stranger can check without it.
+    """
+    return audit.summary()
+
+
 @app.get("/api/scenarios")
 def get_scenarios():
     if not scenarios.enabled():
@@ -319,6 +328,12 @@ def get_scenarios():
 
 @app.post("/api/scenarios", status_code=201)
 def post_scenario(sc: ScenarioIn, request: Request):
+    allowed, retry = _WRITE_LIMITER.allow(hardening.client_ip(request))
+    if not allowed:
+        raise HTTPException(429, "Too many scenarios from this address; try again in %d seconds" % retry,
+                            headers={"Retry-After": str(retry),
+                                     "X-RateLimit-Limit": str(_WRITE_LIMITER.limit),
+                                     "X-RateLimit-Remaining": "0"})
     if not scenarios.enabled():
         raise HTTPException(503, "database not configured")
     name = " ".join(sc.name.split())
