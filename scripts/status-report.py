@@ -61,6 +61,7 @@ def main() -> None:
     parser.add_argument("--junit", default="junit.xml")
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--browser", default="browser.log")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--staging", default=os.environ.get("STAGING_URL"))
     parser.add_argument("--live", default=os.environ.get("LIVE_URL"),
@@ -90,18 +91,31 @@ def main() -> None:
     drill = read_json(args.drill)
     restore_proven = drill.get("ok") is True
 
+    # The browser suite prints pytest's own summary: "5 passed in 7s" (or "4 passed, 1 failed").
+    browser_passed = browser_failed = 0
+    if Path(args.browser).exists():
+        import re as _re
+
+        browser_text = Path(args.browser).read_text()
+        found = _re.search(r"(\d+) passed", browser_text)
+        if found:
+            browser_passed = int(found.group(1))
+        found = _re.search(r"(\d+) failed", browser_text)
+        if found:
+            browser_failed = int(found.group(1))
+
     load = read_json(args.load)
     whats_new = read_json(args.whats_new).get("items", [])
 
     # total counts every test that ran, passing or not; deriving it from the passing count alone is how
     # a run came to read "33 passed, 3 failed, out of 33".
-    total = passed + failed + e2e_passed + e2e_failed
+    total = passed + failed + e2e_passed + e2e_failed + browser_passed + browser_failed
     counts_reason = None
     if Path(args.e2e).exists() and not e2e_parsed:
         counts_reason = "the end-to-end log has no RESULT line, so its counts are unknown"
-    elif (passed + e2e_passed) + (failed + e2e_failed) != total or (failed + e2e_failed) > total - (passed + e2e_passed):
+    elif (passed + e2e_passed + browser_passed) + (failed + e2e_failed + browser_failed) != total or (failed + e2e_failed + browser_failed) > total - (passed + e2e_passed + browser_passed):
         counts_reason = "the counts cannot all be true: %d passed + %d failed out of %d" % (
-            passed + e2e_passed, failed + e2e_failed, total)
+            passed + e2e_passed + browser_passed, failed + e2e_failed + browser_failed, total)
 
     status = {
         "generated": True,
@@ -119,9 +133,10 @@ def main() -> None:
             "unit": passed,
             "integration": 0,
             "e2e": e2e_passed,
+            "browser": browser_passed,
             "total": total,
-            "passed": passed + e2e_passed,
-            "failed": failed + e2e_failed,
+            "passed": passed + e2e_passed + browser_passed,
+            "failed": failed + e2e_failed + browser_failed,
             "valid": counts_reason is None,
             "reason": counts_reason,
         },
