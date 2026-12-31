@@ -1,0 +1,4 @@
+name,auc,accuracy,precision,recall,f1
+Gradient boosting,0.8437,0.7956,0.6443,0.5134,0.5714
+Logistic regression,0.8382,0.7942,0.6346,0.5294,0.5773
+Random forest,0.8423,0.7991,0.6542,0.5160,0.5770
