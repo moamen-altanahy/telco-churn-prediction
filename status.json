@@ -1,41 +1,41 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-31T18:42:52.226617+00:00",
-  "commit": "fc6c028f5708afe520370d5b6d5e65412920b5ae",
+  "generatedAt": "2026-12-31T19:21:50.816661+00:00",
+  "commit": "613908d479dbd2af8f1fa267106df4ff9d6bd912",
   "branch": "main",
-  "runId": "53018918667",
-  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/53018918667",
+  "runId": "53024355223",
+  "runUrl": "https://github.com/moamen-altanahy/telco-churn-prediction/actions/runs/53024355223",
   "tests": {
-    "unit": 59,
+    "unit": 63,
     "integration": 0,
     "e2e": 11,
     "browser": 6,
-    "total": 76,
-    "passed": 76,
+    "total": 80,
+    "passed": 80,
     "failed": 0,
     "valid": true,
     "reason": null
   },
   "coverage": {
-    "files": 23,
-    "statements": 77.27272727272727,
-    "branches": 77.27272727272727,
-    "functions": 77.27272727272727,
-    "lines": 77.27272727272727
+    "files": 24,
+    "statements": 77.67408470926058,
+    "branches": 77.67408470926058,
+    "functions": 77.67408470926058,
+    "lines": 77.67408470926058
   },
   "errors24h": {
     "count": 0,
-    "measuredAt": "2026-12-31T18:42:52.684578+00:00",
+    "measuredAt": "2026-12-31T19:21:51.118255+00:00",
     "source": "https://telco-churn-prediction-gules.vercel.app/api/ops/status"
   },
   "load": {
-    "p95Ms": 26.5,
-    "p50Ms": 13.8,
+    "p95Ms": 32.1,
+    "p50Ms": 14.8,
     "requests": 200,
     "errors": 0,
     "samples": 200,
     "minSamples": 30,
-    "warmupMs": 53.1,
+    "warmupMs": 43.5,
     "note": null
   },
   "security": {
