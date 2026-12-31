@@ -1,0 +1,118 @@
+{
+  "slug": "telco-churn-prediction",
+  "title": {
+    "en": "Churn: who leaves, and what it costs to keep them",
+    "ar": "التسرّب: مين بيمشي، وكام بيكلّف يفضل"
+  },
+  "sub": {
+    "en": "7,043 customers from the telco dataset, with the churn probability the model put on each one.",
+    "ar": "7,043 عميل من داتاسِت الاتصالات، ومع كل واحد احتمال التسرّب اللي الموديل حطّه."
+  },
+  "fact": "fact_customer.csv",
+  "measure": "monthly_charges",
+  "measure_label": {
+    "en": "monthly charges",
+    "ar": "الاشتراك الشهري"
+  },
+  "bars": {
+    "dim": "contract",
+    "value": "monthly_charges",
+    "top": 8
+  },
+  "bars_label": {
+    "en": "monthly charges by contract",
+    "ar": "الاشتراك الشهري بنوع العقد"
+  },
+  "slices": {
+    "col": "internet_service",
+    "value": "monthly_charges"
+  },
+  "slices_label": {
+    "en": "by internet service",
+    "ar": "حسب خدمة الإنترنت"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "customer_id",
+      "label": {
+        "en": "customers",
+        "ar": "عميل"
+      }
+    },
+    {
+      "kind": "pctmean",
+      "col": "churn",
+      "label": {
+        "en": "churned",
+        "ar": "نسبة التسرّب"
+      },
+      "fmt": "pct"
+    },
+    {
+      "kind": "mean",
+      "col": "tenure",
+      "label": {
+        "en": "average tenure",
+        "ar": "متوسط مدة البقاء"
+      },
+      "hint": {
+        "en": "months",
+        "ar": "شهر"
+      }
+    },
+    {
+      "kind": "mean",
+      "col": "monthly_charges",
+      "label": {
+        "en": "average monthly",
+        "ar": "متوسط الشهري"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "lifetime_value",
+      "label": {
+        "en": "lifetime value",
+        "ar": "قيمة العميل"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "customer_id",
+      "contract",
+      "tenure",
+      "monthly_charges",
+      "churn_prob"
+    ],
+    "sort": "churn_prob",
+    "n": 8
+  },
+  "labels": {
+    "customer_id": {
+      "en": "customer",
+      "ar": "العميل"
+    },
+    "contract": {
+      "en": "contract",
+      "ar": "العقد"
+    },
+    "tenure": {
+      "en": "tenure",
+      "ar": "المدة"
+    },
+    "monthly_charges": {
+      "en": "monthly",
+      "ar": "الشهري"
+    },
+    "churn_prob": {
+      "en": "churn risk",
+      "ar": "احتمال التسرّب"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  }
+}
