@@ -31,6 +31,19 @@ def num(v):
         return 0.0
 
 
+def _cell(v, col, money_scale):
+    """A timestamp is shown as its day; the time of day is noise in a table of figures."""
+    if isinstance(v, str) and len(v) >= 19 and v[10:11] in ("T", " "):
+        return v[:10]
+    """A money column is shown in pounds with two decimals; everything else is left as stored."""
+    if money_scale != 1 and str(col).endswith("_cents"):
+        try:
+            return "%.2f" % (float(v) * money_scale)
+        except (TypeError, ValueError):
+            return v
+    return v
+
+
 def label_for(spec, key, lang):
     return (spec.get("labels", {}).get(key) or {}).get(lang) or key
 
@@ -45,6 +58,19 @@ def joiner(spec_part):
 
 def build(spec):
     fact = rows(spec["fact"])
+    money_scale = float(spec.get("scale", 1))
+
+    count_mode = spec.get("measure") == "__count__"
+
+    def val(r, col):
+        """A table with no money column still has a shape: count its rows."""
+        if count_mode or col == "__count__":
+            return 1.0
+        return num(r.get(col))
+
+    def scaled(col, v):
+        """Cents in the database become pounds on the page, for every money column, not just one."""
+        return v * money_scale if money_scale != 1 and str(col).endswith("_cents") else v
     measure = spec["measure"]
     scale = float(spec.get("scale", 1))
     date_key = spec.get("date_key")
@@ -55,11 +81,13 @@ def build(spec):
     by_date = spec.get("series_by") == "date"
     for r in fact:
         if by_date:
-            k = r.get(date_key, "")
+            k = str(r.get(date_key, "") or "")
+            if len(k) >= 10 and (k[10:11] == "T" or k[10:11] == " "):
+                k = k[:10]
         else:
             k = month_of.get(r.get(date_key), "") if date_key else ""
         if k:
-            series[k] = series.get(k, 0.0) + num(r.get(measure)) * scale
+            series[k] = series.get(k, 0.0) + scaled(measure, val(r, measure))
     series = [{"k": k, "v": v} for k, v in sorted(series.items())]
 
     bars_spec = spec.get("bars") or {}
@@ -69,7 +97,7 @@ def build(spec):
         agg = {}
         for r in fact:
             key = bmap.get(r.get(bars_spec["dim"]), r.get(bars_spec["dim"], ""))
-            agg[key] = agg.get(key, 0.0) + num(r.get(bars_spec.get("value", measure))) * scale
+            agg[key] = agg.get(key, 0.0) + scaled(bars_spec.get("value", measure), val(r, bars_spec.get("value", measure)))
         top = sorted(agg.items(), key=lambda kv: -kv[1])[: int(bars_spec.get("top", 8))]
         bars = [{"k": k, "v": v} for k, v in top]
 
@@ -80,27 +108,46 @@ def build(spec):
         agg = {}
         for r in fact:
             key = smap.get(r.get(slices_spec["col"]), r.get(slices_spec["col"], ""))
-            agg[key] = agg.get(key, 0.0) + num(r.get(slices_spec.get("value", measure))) * scale
-        slices = [{"k": k, "v": v} for k, v in sorted(agg.items(), key=lambda kv: -kv[1])]
+            agg[key] = agg.get(key, 0.0) + scaled(slices_spec.get("value", measure), val(r, slices_spec.get("value", measure)))
+        top = int(slices_spec.get("top", 8))
+        slices = [{"k": k, "v": v} for k, v in sorted(agg.items(), key=lambda kv: -kv[1])[:top]]
 
     table_spec = spec.get("table") or {}
     table = {"cols": [], "rows": []}
     if table_spec:
         cols = table_spec["cols"]
         table["cols"] = [{"key": c, "label": {lang: label_for(spec, c, lang) for lang in ("en", "ar")}} for c in cols]
-        ordered = sorted(fact, key=lambda r: -num(r.get(table_spec.get("sort", measure))))[: int(table_spec.get("n", 8))]
-        table["rows"] = [[r.get(c, "") for c in cols] for r in ordered]
+        sort_col = table_spec.get("sort", measure)
+        if any(r.get(sort_col) for r in fact) and all(num(r.get(sort_col)) == 0 for r in fact if r.get(sort_col)):
+            ordered = sorted(fact, key=lambda r: str(r.get(sort_col) or ""), reverse=True)
+        else:
+            ordered = sorted(fact, key=lambda r: -num(r.get(sort_col)))
+        distinct = table_spec.get("distinct_by")
+        if distinct:
+            seen, uniq = set(), []
+            for r in ordered:
+                k = r.get(distinct)
+                if k in seen:
+                    continue
+                seen.add(k)
+                uniq.append(r)
+            ordered = uniq[: int(table_spec.get("n", 8))]
+        tjoins = {c: {r2[j["on"]]: r2[j["label"]] for r2 in rows(j["file"])}
+                  for c, j in (table_spec.get("joins") or {}).items()}
+        ordered = ordered[: int(table_spec.get("n", 8))]
+        table["rows"] = [[_cell(r.get(c, ""), c, money_scale) if c not in tjoins
+                          else tjoins[c].get(r.get(c, ""), r.get(c, "")) for c in cols] for r in ordered]
 
-    total = sum(num(r.get(measure)) for r in fact) * scale
+    total = sum(scaled(measure, val(r, measure)) for r in fact)
     kpis = []
     for k in spec["kpis"]:
         if k["kind"] == "count":
             v = len(fact) if k.get("of") in (None, "fact") else len({r.get(k["of"]) for r in fact})
         elif k["kind"] == "sum":
-            v = sum(num(r.get(k.get("col", measure))) for r in fact) * (scale if k.get("col", measure) == measure else 1)
+            v = sum(scaled(k.get("col", measure), val(r, k.get("col", measure))) for r in fact)
         elif k["kind"] == "mean":
-            vals = [num(r.get(k.get("col", measure))) for r in fact]
-            v = (sum(vals) / len(vals) if vals else 0) * (scale if k.get("col", measure) == measure else 1)
+            vals = [scaled(k.get("col", measure), val(r, k.get("col", measure))) for r in fact]
+            v = sum(vals) / len(vals) if vals else 0
         elif k["kind"] == "pctmean":
             vals = [num(r.get(k.get("col", measure))) for r in fact]
             v = (sum(vals) / len(vals) * 100) if vals else 0
@@ -119,6 +166,7 @@ def build(spec):
         "bars_label": spec.get("bars_label", {}), "slices_label": spec.get("slices_label", {}),
         "series_label": spec.get("series_label", {}),
         "foot": spec["foot"],
+        "tr": spec.get("translations", {}),
         "counts": {"fact": len(fact), "dims": sorted(f[:-4] for f in os.listdir(STAR) if f.startswith("dim_"))},
     }
     return data
@@ -269,8 +317,9 @@ var COLOURS = ["#43c2a8","#eccf75","#f47c2d","#369b83","#e2725b","#8fb3ff","#c9a
 function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
 function nf(v){
   var a = Math.abs(v), out;
-  if (a >= 1000) out = Math.round(v).toLocaleString("en");
-  else if (a >= 100) out = (Math.round(v * 10) / 10).toString();
+  if (Number.isInteger(v)) out = a >= 1000 ? v.toLocaleString("en") : String(v);
+  else if (a >= 1000) out = Math.round(v).toLocaleString("en");
+  else if (a >= 100) out = (Math.round(v * 100) / 100).toFixed(2);
   else out = (Math.round(v * 100) / 100).toString();
   return lang === "ar" ? ar(out) : out;
 }
@@ -285,6 +334,7 @@ function cell(v){
   return s;
 }
 function pick(o){ return (o && (o[lang] || o.en)) || ""; }
+function tv(s){ return (lang === "ar" && D.tr && D.tr[s]) ? D.tr[s] : s; }
 
 function kpis(){
   var box = document.getElementById("kpis"); box.innerHTML = "";
@@ -333,7 +383,7 @@ function slices(){
   D.slices.forEach(function(s, i){
     var row = document.createElement("div"); row.className = "slice";
     var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLOURS[i % COLOURS.length];
-    var nm = document.createElement("span"); nm.textContent = s.k;
+    var nm = document.createElement("span"); nm.textContent = tv(s.k);
     var v = document.createElement("span"); v.className = "v"; v.textContent = nf(s.v) + " · " + Math.round(s.v / tot * 100) + "%";
     row.appendChild(dot); row.appendChild(nm); row.appendChild(v); box.appendChild(row);
   });
@@ -344,7 +394,7 @@ function bars(){
   var max = Math.max.apply(null, D.bars.map(function(b){ return b.v; })) || 1;
   D.bars.forEach(function(b, i){
     var row = document.createElement("div"); row.className = "bar";
-    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.k; nm.title = b.k;
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = tv(b.k); nm.title = b.k;
     var tr = document.createElement("span"); tr.className = "track";
     var fl = document.createElement("span"); fl.className = "fill";
     fl.style.background = "linear-gradient(90deg," + COLOURS[i % COLOURS.length] + ",rgba(255,255,255,.35))";
@@ -363,18 +413,18 @@ function table(){
   });
   D.table.rows.forEach(function(r, i){
     var tr = document.createElement("tr"); tr.style.animationDelay = (i * 40) + "ms";
-    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = cell(c); tr.appendChild(td); });
+    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = tv(cell(c)); tr.appendChild(td); });
     tb.appendChild(tr);
   });
 }
 
 function apply(){
   var two = document.getElementById("two"), one = document.getElementById("one");
-  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  if (D.series.length < 2) { document.getElementById("c-series").style.display = "none"; }
   else { document.getElementById("c-series").style.display = ""; }
   if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
   else { document.getElementById("c-slices").style.display = ""; }
-  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  if (D.series.length < 2 || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
   else { two.style.gridTemplateColumns = ""; }
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";

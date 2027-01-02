@@ -114,5 +114,13 @@
   "foot": {
     "en": "",
     "ar": ""
+  },
+  "translations": {
+    "Month-to-month": "شهري",
+    "One year": "سنة",
+    "Two year": "سنتان",
+    "Fiber optic": "ألياف بصرية",
+    "DSL": "DSL",
+    "No": "لا"
   }
 }
