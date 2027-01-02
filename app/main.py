@@ -170,7 +170,12 @@ def status_json():
     body["app"] = "telco-churn"
     body["ci"] = record
     body["live"] = {"note": "served from the committed CI record; /api/health runs the live check"}
-    return JSONResponse(body, headers={"Access-Control-Allow-Origin": CORS_ORIGIN, "Vary": "Origin"})
+        # Scanner traffic, not people, is what asks this path: on the sibling Node app it was 267 of
+        # 452 requests in a day, from headless browsers and curl on hosting ASNs, and every answer
+        # cost a function invocation. The numbers change only when CI commits them, so let the edge
+        # hold them for an hour; a deployment clears the cache anyway.
+    return JSONResponse(body, headers={"Access-Control-Allow-Origin": CORS_ORIGIN, "Vary": "Origin",
+                                      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600"})
 
 
 
